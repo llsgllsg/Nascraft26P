@@ -19,6 +19,20 @@ import java.util.List;
 
 public class HistorialData {
 
+    /** The only tables price history is written to; anything else is rejected. */
+    private static final java.util.Set<String> PRICE_TABLES =
+            java.util.Set.of("prices_day", "prices_month", "prices_history");
+
+    /**
+     * Table names cannot be bound as JDBC parameters, so every name is validated against the
+     * fixed whitelist above before it is concatenated into SQL.
+     */
+    private static String priceTable(String table) {
+        if (table == null || !PRICE_TABLES.contains(table))
+            throw new IllegalArgumentException("Unknown price table: " + table);
+        return table;
+    }
+
     private static String bucket(java.time.Instant now, ChronoUnit unit) {
         return now.truncatedTo(unit).toString();
     }
@@ -26,7 +40,7 @@ public class HistorialData {
     private static void upsert(Connection connection, String table, String identifier,
                                String bucketStart, double price, double volume) throws SQLException {
         SqlDialect d = SqlDialects.current();
-        String sql = "INSERT INTO " + table
+        String sql = "INSERT INTO " + priceTable(table)
                 + " (identifier, bucket_start, open, high, low, close, volume) VALUES (?,?,?,?,?,?,?)"
                 + d.onConflictUpdate("identifier, bucket_start")
                 + "high=" + d.greatest("high", d.inserted("high")) + ", "
@@ -78,12 +92,13 @@ public class HistorialData {
     private static List<Instant> readRange(Connection connection, String table, Item item,
                                            java.time.Instant from, int limit) {
         List<Instant> prices = new LinkedList<>();
-        String sql = "SELECT bucket_start, close, volume FROM " + table
+        String sql = "SELECT bucket_start, close, volume FROM " + priceTable(table)
                 + " WHERE identifier=? AND bucket_start >= ? ORDER BY bucket_start ASC"
-                + (limit > 0 ? " LIMIT " + limit : "");
+                + (limit > 0 ? " LIMIT ?" : "");
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, item.getIdentifier());
             ps.setString(2, from.toString());
+            if (limit > 0) ps.setInt(3, limit);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     java.time.Instant t = BaseDatabase.fromIso(rs.getString("bucket_start"));

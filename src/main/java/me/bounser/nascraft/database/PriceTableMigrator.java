@@ -36,6 +36,15 @@ public final class PriceTableMigrator {
     private static final String[] PRICE_TABLES =
             {"prices_day", "prices_month", "prices_history"};
 
+    private static final Set<String> PRICE_TABLE_SET = Set.of(PRICE_TABLES);
+
+    /** Suffix used for the temporary table a migration copies into. */
+    private static final String TEMP_SUFFIX = "_migrated";
+
+    /** Table and column names cannot be bound as parameters, so they are validated instead. */
+    private static final java.util.regex.Pattern IDENTIFIER =
+            java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+
     private PriceTableMigrator() {
     }
 
@@ -45,13 +54,14 @@ public final class PriceTableMigrator {
      */
     public static void migrate(Connection connection) throws SQLException {
         for (String table : PRICE_TABLES) {
+            table = priceTable(table);
             Set<String> cols = lowerColumnNames(connection, table);
             // Missing table (fresh install) or already-new schema: nothing to do.
             if (cols.isEmpty() || cols.contains("bucket_start")) {
                 continue;
             }
 
-            String temp = table + "_migrated";
+            String temp = priceTable(table + TEMP_SUFFIX);
 
             createPriceTable(connection, temp);
             copyRows(connection, table, temp, cols, bucketUnit(table));
@@ -77,7 +87,7 @@ public final class PriceTableMigrator {
             throws SQLException {
         DatabaseMetaData meta = connection.getMetaData();
         Set<String> cols = new HashSet<>();
-        try (ResultSet rs = meta.getColumns(connection.getCatalog(), null, table, null)) {
+        try (ResultSet rs = meta.getColumns(connection.getCatalog(), null, priceTable(table), null)) {
             while (rs.next()) {
                 cols.add(rs.getString("COLUMN_NAME").toLowerCase(Locale.ROOT));
             }
@@ -87,10 +97,11 @@ public final class PriceTableMigrator {
 
     private static void createPriceTable(Connection connection, String table)
             throws SQLException {
+        String safeTable = priceTable(table);
         try (Statement s = connection.createStatement()) {
             // Clean up after a previously interrupted migration, if any.
-            s.execute("DROP TABLE IF EXISTS " + table);
-            s.execute("CREATE TABLE " + table + " (" +
+            s.execute("DROP TABLE IF EXISTS " + safeTable);
+            s.execute("CREATE TABLE " + safeTable + " (" +
                     "identifier TEXT NOT NULL, " +
                     "bucket_start TEXT NOT NULL, " +
                     "open REAL NOT NULL, " +
@@ -104,6 +115,8 @@ public final class PriceTableMigrator {
 
     private static void copyRows(Connection connection, String src, String dst, Set<String> cols,
                                  ChronoUnit unit) throws SQLException {
+        String source = priceTable(src);
+        String target = priceTable(dst);
         boolean hasDay = cols.contains("day");
         boolean hasDate = cols.contains("date");
         if (!hasDay && !hasDate) {
@@ -114,12 +127,12 @@ public final class PriceTableMigrator {
 
         String priceCol = cols.contains("close") ? "close" : (cols.contains("price") ? "price" : null);
         boolean hasVolume = cols.contains("volume");
-        String tsCol = hasDay ? "day" : "date";
+        String tsCol = column(hasDay ? "day" : "date");
 
-        String select = "SELECT identifier, " + tsCol +
-                (priceCol != null ? ", " + priceCol : ", 0") +
-                (hasVolume ? ", volume" : ", 0") +
-                " FROM " + src + " ORDER BY " + tsCol;
+        String select = "SELECT " + column("identifier") + ", " + tsCol +
+                (priceCol != null ? ", " + column(priceCol) : ", 0") +
+                (hasVolume ? ", " + column("volume") : ", 0") +
+                " FROM " + source + " ORDER BY " + tsCol;
 
         // Aggregate the source rows into one OHLCV row per (identifier, bucket_start),
         // mirroring the plugin's own upsert: open = first price, high = max,
@@ -157,7 +170,7 @@ public final class PriceTableMigrator {
         }
 
         try (PreparedStatement ps = connection.prepareStatement(
-                "INSERT INTO " + dst +
+                "INSERT INTO " + target +
                         " (identifier, bucket_start, open, high, low, close, volume) " +
                         "VALUES (?,?,?,?,?,?,?)")) {
             for (Map.Entry<Bucket, double[]> e : buckets.entrySet()) {
@@ -176,16 +189,45 @@ public final class PriceTableMigrator {
     }
 
     private static void dropTable(Connection connection, String table) throws SQLException {
+        String safeTable = priceTable(table);
         try (Statement s = connection.createStatement()) {
-            s.execute("DROP TABLE " + table);
+            s.execute("DROP TABLE " + safeTable);
         }
     }
 
     private static void renameTable(Connection connection, String from, String to)
             throws SQLException {
+        String source = priceTable(from);
+        String target = priceTable(to);
         try (Statement s = connection.createStatement()) {
-            s.execute("ALTER TABLE " + from + " RENAME TO " + to);
+            s.execute("ALTER TABLE " + source + " RENAME TO " + target);
         }
+    }
+
+    /**
+     * Validates a table name against the fixed price-table whitelist (plus the
+     * {@code <table>_migrated} temporary name). Table names cannot be bound as JDBC
+     * parameters, so nothing unvalidated may reach the SQL text.
+     */
+    private static String priceTable(String table) {
+        if (table == null) throw new IllegalArgumentException("Table name is null");
+
+        boolean known = PRICE_TABLE_SET.contains(table)
+                || (table.endsWith(TEMP_SUFFIX)
+                && PRICE_TABLE_SET.contains(table.substring(0, table.length() - TEMP_SUFFIX.length())));
+
+        if (!known || !IDENTIFIER.matcher(table).matches())
+            throw new IllegalArgumentException("Refusing to touch non-price table: " + table);
+
+        return table;
+    }
+
+    /** Same idea for column names; only identifiers of our own schema are allowed through. */
+    private static String column(String name) {
+        if (name == null || !IDENTIFIER.matcher(name).matches())
+            throw new IllegalArgumentException("Refusing to use unsafe SQL identifier: " + name);
+
+        return name;
     }
 
     /**

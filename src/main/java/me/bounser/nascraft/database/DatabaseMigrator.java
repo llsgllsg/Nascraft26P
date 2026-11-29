@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.regex.Pattern;
 
 public final class DatabaseMigrator {
 
@@ -18,6 +19,9 @@ public final class DatabaseMigrator {
             "money_supply", "discord"
     };
 
+    /** Identifiers are never taken from user input, but validate them anyway. */
+    private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
+
     private DatabaseMigrator() {}
 
     public static int copyAll(Connection src, Connection dst, SqlDialect targetDialect) throws SQLException {
@@ -29,8 +33,10 @@ public final class DatabaseMigrator {
     }
 
     static int copyTable(Connection src, Connection dst, String table, SqlDialect dialect) throws SQLException {
+        String safeTable = knownTable(table);
+
         try (Statement st = src.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM " + table)) {
+             ResultSet rs = st.executeQuery("SELECT * FROM " + safeTable)) {
 
             ResultSetMetaData md = rs.getMetaData();
             int cols = md.getColumnCount();
@@ -42,11 +48,11 @@ public final class DatabaseMigrator {
                     colList.append(", ");
                     placeholders.append(", ");
                 }
-                colList.append(md.getColumnName(i));
+                colList.append(identifier(md.getColumnName(i)));
                 placeholders.append('?');
             }
 
-            String insert = dialect.insertIgnoreInto() + " " + table
+            String insert = dialect.insertIgnoreInto() + " " + safeTable
                     + " (" + colList + ") VALUES (" + placeholders + ")";
 
             int n = 0;
@@ -60,5 +66,21 @@ public final class DatabaseMigrator {
             }
             return n;
         }
+    }
+
+    /** Rejects anything that is not one of the plugin's own tables. */
+    private static String knownTable(String table) throws SQLException {
+        for (String known : TABLES)
+            if (known.equals(table)) return known;
+
+        throw new SQLException("Refusing to copy unknown table: " + table);
+    }
+
+    /** Table/column names cannot be bound as JDBC parameters; validate them instead. */
+    private static String identifier(String name) throws SQLException {
+        if (name == null || !IDENTIFIER.matcher(name).matches())
+            throw new SQLException("Refusing to use unsafe SQL identifier: " + name);
+
+        return name;
     }
 }
