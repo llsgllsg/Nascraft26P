@@ -42,17 +42,14 @@
 
 同一个 jar 支持下列全部服务端，插件启动时读取 `Bukkit.getBukkitVersion()` 自动选择 GUI 后端，无需再挑文件：
 
-| 服务端 | Java | 界面后端 | 状态 |
+| 服务端 | Java | invui | 状态 |
 |--------|------|----------|------|
 | Paper / Purpur 1.21.11 | 21 | invui 1.49 | √ 支持 |
-| Paper / Purpur 26.1.1 / 26.1.2 | 25 | invui 2.5.1（重定位） | √ 支持 |
-| Paper / Purpur 26.2 | 25 | invui 2.5.1（重定位） | √ 支持 |
-| Paper / Purpur 26.3 | 25 | invui 2.5.1（重定位） | √ 支持（推荐） |
-| Paper / Purpur 26.4 | 25 | invui 2.5.1（重定位） | √ 支持（26.4 目前只有 alpha 构建） |
-| Paper 26.5+ | 25 | invui 2.5.1（重定位） | — 待 Paper 发布后跟进 |
+| Paper / Purpur 26.1.1 / 26.1.2 | 25 | invui 2.5.1 | √ 支持 |
+| Paper / Purpur 26.2 | 25 | invui 2.5.1 | √ 支持 |
+| Paper / Purpur 26.3 | 25 | invui 2.5.1 | √ 支持 |
+| Paper / Purpur 26.4 | 25 | invui 2.5.1 | √ 支持(alpha) |
 
-> 26.1 只有 26.1.1 / 26.1.2 两条补丁线对外发布（26.1.1 为 alpha 构建），它们与 26.2 / 26.3 / 26.4 共用同一套后端。
-> Paper 26.4 目前只发布 alpha 构建（`26.4.build.61-alpha`），已在真实 26.4 服务端验证加载、后端选择与市场初始化。
 
 [常见问题](#常见问题)。
 
@@ -60,7 +57,7 @@
 
 ### 环境要求
 
-- **Paper / Purpur 1.21.11、26.1.2、26.2、26.3 或 26.4**（Folia 亦已声明支持）
+- **Paper / Purpur 1.21.11、26.1.2、26.2、26.3 或 26.4**
 - **Vault**（必装，作为默认货币）
 - 可选：**PlaceholderAPI**（占位符 / 多货币）、**AdvancedGUI**（游戏内图表）
 - 跨服：MySQL 8.0+ / MariaDB 10.2+ 与 Redis；Discord：JDA（随插件加载）；QQ：二选一——OneBot v11 实现（NapCat / LLOneBot / Lagrange 等）或 QQ 官方机器人（AppID/AppSecret，可选）
@@ -238,13 +235,13 @@ build/libs/Nascraft-<version>.jar
 <details>
 <summary><b>26.4 支持情况？</b></summary>
 
-Paper 26.4 已发布（当前只有 alpha 构建：`26.4.build.61-alpha`）。v26.4.7 起支持：同一个 jar 直接在 26.4 上运行，启动日志会显示 `GUI backend: invui 2.x (MC 26.4.build.61-alpha)`。
+Paper 26.4 已支持)`。
 </details>
 
 <details>
 <summary><b>打开 /market 的图表 / 制图台窗口报 NoSuchMethodError: asCraftMirror？</b></summary>
 
-这是 26.3 的 CraftBukkit 移除了 `CraftItemStack.asCraftMirror`、而 invui 2.3.0 仍在调用旧方法导致的。v26.4.1 起 26.3 目标已改用 invui 2.5.1 修复，升级到最新 Release 即可。
+升级版本即可
 </details>
 
 <details>
