@@ -85,6 +85,8 @@
 <li><a href="../discord.html">Discord extension</a></li>
 <li><a href="../qq.html">QQ bot (OneBot v11 / official QQ bot)</a>: the <code>onebot</code> and <code>qq-official</code> sections</li>
 </ul>
+<h2 id="reloading">Reloading</h2>
+<p><code>/nascraft reload</code> re-reads <code>config.yml</code> and the language files and rebuilds the market item list. Since 26.4.7 it also rebuilds the QQ / OneBot bridges, so toggling <code>onebot.enabled</code> or <code>qq-official.enabled</code> no longer needs a server restart. Low-level settings such as the database connection and JVM flags still require a full restart.</p>
 <h2 id="languages">Languages</h2>
 <p>The plugin ships with <code>zh_CN</code> language files (the Chinese translation is complete in this fork). Switch languages with the <code>language</code> field in <code>config.yml</code>. To change wording, edit <code>plugins/Nascraft/lang/zh_CN.yml</code> and run <code>/nascraft reload</code>.</p>
     <footer class="foot">

@@ -22,6 +22,8 @@ import java.util.UUID;
  */
 public class LinkQQCommand extends Command {
 
+    private static boolean registered;
+
     public LinkQQCommand() {
         super(
                 "linkqq",
@@ -29,6 +31,22 @@ public class LinkQQCommand extends Command {
                 "Link a minecraft account with QQ",
                 "nascraft.qq.linkable"
         );
+        registered = true;
+    }
+
+    /**
+     * Registers the command when it is not registered yet.
+     *
+     * <p>The command is only registered on startup when at least one QQ bridge is enabled, so an
+     * admin that enables a bridge at runtime through {@code /nascraft reload} needs this to get
+     * {@code /linkqq} without restarting the server.</p>
+     */
+    public static void ensureRegistered() {
+        if (registered || Command.lookup("linkqq") != null) {
+            registered = true;
+            return;
+        }
+        new LinkQQCommand();
     }
 
     @Override

@@ -170,7 +170,7 @@
 <p><code>http://&lt;server LAN or public IP&gt;:8765/onebot</code></p>
 <p>If <code>webhook.secret</code> is not empty, fill the same token / secret on the bot side.</p>
 <ol start="4">
-<li>Back in <code>config.yml</code>, enable <code>onebot.enabled</code> and <code>webhook.enabled</code>, set <code>api-url</code> and restart the server.</li>
+<li>Back in <code>config.yml</code>, enable <code>onebot.enabled</code> and <code>webhook.enabled</code>, set <code>api-url</code> and restart the server (since 26.4.7 <code>/nascraft reload</code> also rebuilds the QQ / OneBot bridges).</li>
 <li><code>[OneBot] Webhook listening on http://…:8765/onebot</code> in the console means it is up.</li>
 </ol>
 <h3 id="linking-an-account">Linking an account</h3>
@@ -361,7 +361,7 @@
 <li>Open the <a href="https://q.qq.com/">QQ open platform</a>, create a bot and note the <strong>AppID</strong> and <strong>AppSecret</strong>.</li>
 <li>Under "Development settings" request the permissions you need, and make sure the <strong>group @-message</strong> and <strong>private message</strong> events are granted (intents <code>1&lt;&lt;25</code>).</li>
 <li>Add the bot to the target QQ groups (it must be a member to reply passively).</li>
-<li>Fill in the <code>qq-official</code> section of <code>config.yml</code>, set <code>enabled: true</code> and restart the server.</li>
+<li>Fill in the <code>qq-official</code> section of <code>config.yml</code>, set <code>enabled: true</code> and restart the server (since 26.4.7 <code>/nascraft reload</code> also rebuilds the connection to the QQ gateway).</li>
 <li><code>[QQ Official] 已连接 QQ 网关</code> in the console means it is connected (the first connection also prints <code>鉴权成功 (session=…)</code>).</li>
 <li>During the sandbox phase set <code>sandbox</code> to <code>true</code>.</li>
 </ol>
@@ -457,7 +457,7 @@
     secret: ''
 </code></pre>
 <ol start="5">
-<li>Restart the server; <code>[OneBot] 已启用，API: http://127.0.0.1:6727</code> means it is connected.</li>
+<li>Restart the server (or run <code>/nascraft reload</code>); <code>[OneBot] 已启用，API: http://127.0.0.1:6727</code> means it is connected.</li>
 </ol>
 <h3 id="things-to-know">Things to know</h3>
 <ul>

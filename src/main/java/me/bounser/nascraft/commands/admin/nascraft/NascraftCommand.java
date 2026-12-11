@@ -3,6 +3,7 @@ package me.bounser.nascraft.commands.admin.nascraft;
 import me.bounser.nascraft.Nascraft;
 import me.bounser.nascraft.commands.Command;
 import me.bounser.nascraft.commands.admin.marketeditor.overview.MarketEditorManager;
+import me.bounser.nascraft.commands.onebot.LinkQQCommand;
 import me.bounser.nascraft.config.Config;
 import me.bounser.nascraft.config.lang.Lang;
 import me.bounser.nascraft.config.lang.Message;
@@ -21,6 +22,8 @@ import me.bounser.nascraft.managers.currencies.CurrenciesManager;
 import me.bounser.nascraft.managers.currencies.Currency;
 import me.bounser.nascraft.market.MarketManager;
 import me.bounser.nascraft.market.unit.Item;
+import me.bounser.nascraft.onebot.OneBotBridge;
+import me.bounser.nascraft.qqofficial.QqOfficialBridge;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
@@ -171,6 +174,8 @@ public class NascraftCommand extends Command {
 
                 sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Lang reloaded. Using: " + Config.getInstance().getSelectedLanguage());
 
+                reloadBridges(sender);
+
                 sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Reloaded! " +
                         MarketManager.getInstance().getAllItems().size() + " items (" +
                         MarketManager.getInstance().getAllParentItems().size() + " parents and " + (MarketManager.getInstance().getAllItems().size() - MarketManager.getInstance().getAllParentItems().size()) +
@@ -269,6 +274,34 @@ public class NascraftCommand extends Command {
                 target.close();
             }
         });
+    }
+
+    /**
+     * Re-creates the QQ bridges so {@code /nascraft reload} also applies changes to
+     * {@code onebot.enabled} and {@code qq-official.enabled} without restarting the server.
+     *
+     * <p>The bridges only start their gateway/Webhook connections when they are created, so a
+     * plain config reload would otherwise leave a stale connection (or no connection at all).</p>
+     */
+    private static void reloadBridges(CommandSender sender) {
+        Config config = Config.getInstance();
+
+        OneBotBridge.disable();
+        QqOfficialBridge.disable();
+
+        boolean oneBot = config.getOneBotEnabled();
+        boolean qqOfficial = config.getQqOfficialEnabled();
+
+        if (oneBot) OneBotBridge.enable();
+        if (qqOfficial) QqOfficialBridge.enable();
+
+        if ((oneBot || qqOfficial) && config.isCommandEnabled("linkqq")) {
+            LinkQQCommand.ensureRegistered();
+        }
+
+        sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "QQ bridges: OneBot "
+                + (oneBot ? "reconnected" : "disabled") + ", QQ official "
+                + (qqOfficial ? "reconnected" : "disabled") + ".");
     }
 
     public static boolean isValidUUID(String uuidString) {

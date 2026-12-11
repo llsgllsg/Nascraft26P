@@ -85,7 +85,9 @@
 <li><a href="discord.html">Discord 扩展</a></li>
 <li><a href="qq.html">QQ 机器人（OneBot v11 / QQ 官方机器人）</a>：<code>onebot</code> 与 <code>qq-official</code> 两个配置段</li>
 </ul>
-<h2 id="_6">多语言</h2>
+<h2 id="_6">热重载</h2>
+<p><code>/nascraft reload</code> 会重新读取 <code>config.yml</code> 与语言文件、重建市场物品列表；自 26.4.7 起还会重建 QQ / OneBot 桥接，改完 <code>onebot.enabled</code>、<code>qq-official.enabled</code> 后不必重启服务器。数据库连接、JVM 参数等底层设置仍然需要完整重启才生效。</p>
+<h2 id="_7">多语言</h2>
 <p>插件自带 <code>zh_CN</code> 语言文件（本版本已完整汉化），在 <code>config.yml</code> 的 <code>language</code> 字段里切换即可。修改文案直接改 <code>plugins/Nascraft/lang/zh_CN.yml</code>，改完 <code>/nascraft reload</code> 生效。</p>
     <footer class="foot">
       本页译自 <a href="https://bounser.gitbook.io/nascraft/" target="_blank" rel="noopener">Nascraft Wiki</a>，并针对 Nascraft26P 修订 · MIT License

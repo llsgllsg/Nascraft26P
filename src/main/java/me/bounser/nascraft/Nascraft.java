@@ -333,10 +333,18 @@ public class Nascraft extends JavaPlugin {
     }
 
     private boolean setupPermissions() {
-        RegisteredServiceProvider<Permission> rsp = getServer().getServicesManager().getRegistration(Permission.class);
-        if (rsp == null) return false;
-        perms = rsp.getProvider();
-        return perms != null;
+        // Vault 是软依赖：没装 Vault 时直接跳过，避免解析 net.milkbowl.vault.permission.Permission
+        // 触发 NoClassDefFoundError 让整个插件启用失败（只影响权限查询功能）。
+        if (getServer().getPluginManager().getPlugin("Vault") == null) { return false; }
+
+        try {
+            RegisteredServiceProvider<Permission> rsp = getServer().getServicesManager().getRegistration(Permission.class);
+            if (rsp == null) return false;
+            perms = rsp.getProvider();
+            return perms != null;
+        } catch (NoClassDefFoundError e) {
+            return false;
+        }
     }
 
     private void createImagesFolder() {

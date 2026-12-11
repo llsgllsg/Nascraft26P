@@ -1,4 +1,5 @@
 import java.util.zip.ZipFile
+import org.gradle.api.attributes.java.TargetJvmVersion
 
 // shadow 8.3.5 bundles ASM 9.7.1, which cannot read Java 25 class files
 // (major version 69). The 26.2 target compiles to Java 25 bytecode and shades
@@ -51,16 +52,19 @@ version = (findProperty("version") as String?) ?: "26.3"
 // ------------------------------------------------------------------------
 val mcTarget: String = (findProperty("mcTarget") as String?) ?: "1.21.11"
 
-// runServer 冒烟测试目标。26.1.1 只有 alpha 构建，stable 只有 26.1.2。
+// runServer 冒烟测试目标。26.1.1 只有 alpha 构建，stable 只有 26.1.2；26.4 目前只有 alpha。
 val smokeTestServer: String = when (mcTarget) {
-    "1.21.11", "26.1.2", "26.2", "26.3" -> mcTarget
+    "1.21.11", "26.1.2", "26.2", "26.3", "26.4" -> mcTarget
     else -> throw GradleException(
-        "未知的 mcTarget：'$mcTarget'（可选：1.21.11 / 26.1.2 / 26.2 / 26.3）"
+        "未知的 mcTarget：'$mcTarget'（可选：1.21.11 / 26.1.2 / 26.2 / 26.3 / 26.4）"
     )
 }
 
 // 编译基线：最老的受支持 API。26.x 的 API 只增不改，所以这份代码也能在 26.x 上跑。
-val compilePaperApiVersion = "1.21.11-R0.1-SNAPSHOT"
+// 需要验证新版本 API 兼容性时可以临时覆盖，例如：
+//   ./gradlew compileJava -PcompilePaperApi=26.4.build.61-alpha
+val compilePaperApiVersion: String =
+    (findProperty("compilePaperApi") as String?) ?: "1.21.11-R0.1-SNAPSHOT"
 
 java {
     // Gradle 守护进程必须留在 Java 21（Gradle 8.14.3 的 Kotlin DSL 解析不了 Java 25
@@ -95,7 +99,19 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:$compilePaperApiVersion")
+    // 26.4 起 paper-api 只发布 Java 25 变体（module metadata 里 org.gradle.jvm.version=25），
+    // 而本工程的 compileClasspath 默认请求 Java 21。用 -PcompilePaperApi=26.4… 试编译时
+    // 显式把该依赖的目标 JVM 抬到 25；产物字节码仍由 options.release=21 固定为 Java 21。
+    val compilePaperApiNeedsJvm25 =
+        compilePaperApiVersion.startsWith("26.4") || compilePaperApiVersion.startsWith("26.5")
+
+    compileOnly("io.papermc.paper:paper-api:$compilePaperApiVersion") {
+        if (compilePaperApiNeedsJvm25) {
+            attributes {
+                attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+            }
+        }
+    }
 
     // invui 1.x：POM 聚合体，把 inventory-access 等传递模块一起拉进来，
     // 打包时留在原生 xyz.xenondevs.invui 包，供 MC 1.21.11 使用。

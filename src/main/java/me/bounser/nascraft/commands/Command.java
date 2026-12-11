@@ -32,6 +32,22 @@ public abstract class Command extends BukkitCommand {
         }
     }
 
+    /**
+     * Looks up a command that is already registered on the server, or null when it is not.
+     *
+     * <p>Used to avoid registering the same command twice when extensions are enabled at runtime
+     * (for example through {@code /nascraft reload}).</p>
+     */
+    public static org.bukkit.command.Command lookup(String name) {
+        try {
+            Field field = Bukkit.getServer().getClass().getDeclaredField("commandMap");
+            field.setAccessible(true);
+            return ((CommandMap) field.get(Bukkit.getServer())).getCommand(name);
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            return null;
+        }
+    }
+
     @Override
     public boolean execute(@NotNull CommandSender commandSender, @NotNull String s, @NotNull String[] strings) {
         execute(commandSender, strings);
