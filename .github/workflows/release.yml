@@ -235,7 +235,7 @@ jobs:
             echo "### 产物说明"
             echo "| 文件 | 适用版本 | Java |"
             echo "|------|----------|------|"
-            echo "| Nascraft-${VERSION}.jar | Paper / Purpur **1.21.11 ~ 26.3**（含 26.1.x / 26.2 / 26.3） | JDK 21 启动：1.21.11；JDK 25 启动：26.1+ |"
+            echo "| Nascraft-${VERSION}.jar | Paper / Purpur **1.21.11 ~ 26.4**（含 26.1.x / 26.2 / 26.4） | JDK 21 启动：1.21.11；JDK 25 启动：26.1+ |"
             echo ""
             echo "> 只需要下载这一个 jar。插件启动时会读取服务器版本，自动选择 invui 1.x 或 invui 2.x 作为 GUI 后端。"
             echo ""
