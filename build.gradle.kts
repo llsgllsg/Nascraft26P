@@ -52,17 +52,17 @@ version = (findProperty("version") as String?) ?: "26.3"
 // ------------------------------------------------------------------------
 val mcTarget: String = (findProperty("mcTarget") as String?) ?: "1.21.11"
 
-// runServer 冒烟测试目标。26.1.1 只有 alpha 构建，stable 只有 26.1.2；26.4 目前只有 alpha。
+// runServer 冒烟测试目标。26.1.1 只有 alpha 构建，stable 只有 26.1.2；26.4.1 目前是 beta 构建。
 val smokeTestServer: String = when (mcTarget) {
-    "1.21.11", "26.1.2", "26.2", "26.3", "26.4" -> mcTarget
+    "1.21.11", "26.1.2", "26.2", "26.3", "26.4.1" -> mcTarget
     else -> throw GradleException(
-        "未知的 mcTarget：'$mcTarget'（可选：1.21.11 / 26.1.2 / 26.2 / 26.3 / 26.4）"
+        "未知的 mcTarget：'$mcTarget'（可选：1.21.11 / 26.1.2 / 26.2 / 26.3 / 26.4.1）"
     )
 }
 
 // 编译基线：最老的受支持 API。26.x 的 API 只增不改，所以这份代码也能在 26.x 上跑。
 // 需要验证新版本 API 兼容性时可以临时覆盖，例如：
-//   ./gradlew compileJava -PcompilePaperApi=26.4.build.61-alpha
+//   ./gradlew compileJava -PcompilePaperApi=26.4.1.build.90-beta
 val compilePaperApiVersion: String =
     (findProperty("compilePaperApi") as String?) ?: "1.21.11-R0.1-SNAPSHOT"
 

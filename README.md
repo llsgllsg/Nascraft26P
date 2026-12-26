@@ -10,7 +10,7 @@
 [![Build](https://github.com/llsgllsg/Nascraft26P/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/llsgllsg/Nascraft26P/actions/workflows/build.yml)
 [![License](https://img.shields.io/github/license/llsgllsg/Nascraft26P?style=flat-square&color=3b82f6)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-21%20%7C%2025-f89820?style=flat-square&logo=openjdk&logoColor=white)](https://adoptium.net)
-[![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.1.x%20%7C%2026.2%20%7C%2026.3%20%7C%2026.4-30a2ff?style=flat-square)](https://papermc.io)
+[![Paper](https://img.shields.io/badge/Paper-1.21.11%20%7C%2026.1.x%20%7C%2026.2%20%7C%2026.3%20%7C%2026.4.1-30a2ff?style=flat-square)](https://papermc.io)
 
 [文档](https://llsgllsg.github.io/Nascraft26P/wiki/) · [安装](#安装) · [功能](#功能) · [命令](#命令与权限) · [构建](#从源码构建) · [常见问题](#常见问题)
 
@@ -48,7 +48,8 @@
 | Paper / Purpur 26.1.1 / 26.1.2 | 25 | invui 2.5.1 | √ 支持 |
 | Paper / Purpur 26.2 | 25 | invui 2.5.1 | √ 支持 |
 | Paper / Purpur 26.3 | 25 | invui 2.5.1 | √ 支持 |
-| Paper / Purpur 26.4 | 25 | invui 2.5.1 | √ 支持(alpha) |
+| Paper / Purpur 26.4.1 | 25 | invui 2.5.1 | √ 支持(beta) |
+| Paper / Purpur 26.4 | 25 | invui 2.5.1 | × 不支持（请升级到 26.4.1） |
 
 
 [常见问题](#常见问题)。
@@ -57,7 +58,7 @@
 
 ### 环境要求
 
-- **Paper / Purpur 1.21.11、26.1.2、26.2、26.3 或 26.4**
+- **Paper / Purpur 1.21.11、26.1.2、26.2、26.3 或 26.4.1**
 - **Vault**（必装，作为默认货币）
 - 可选：**PlaceholderAPI**（占位符 / 多货币）、**AdvancedGUI**（游戏内图表）
 - 跨服：MySQL 8.0+ / MariaDB 10.2+ 与 Redis；Discord：JDA（随插件加载）；QQ：二选一——OneBot v11 实现（NapCat / LLOneBot / Lagrange 等）或 QQ 官方机器人（AppID/AppSecret，可选）
@@ -173,7 +174,7 @@ QQ 端命令：
 ./gradlew shadowJar  # 只打包
 ```
 
-> 自 v26.4.5.2 起不再需要 `-PmcTarget`：只有**一个**构建产物，运行时按服务器版本自动选后端。`-PmcTarget` 现在只用于 `runServer` 冒烟测试（填 `1.21.11` / `26.1.2` / `26.2` / `26.3` / `26.4`）。
+> 自 v26.4.5.2 起不再需要 `-PmcTarget`：只有**一个**构建产物，运行时按服务器版本自动选后端。`-PmcTarget` 现在只用于 `runServer` 冒烟测试（填 `1.21.11` / `26.1.2` / `26.2` / `26.3` / `26.4.1`）。
 
 构建产物（版本号取自 `gradle.properties`）：
 
@@ -184,7 +185,7 @@ build/libs/Nascraft-<version>.jar
 这一个 jar 同时内置两套 GUI 后端：
 
 - `xyz.xenondevs.invui:invui:1.49`（原始包名，1.21.11 用）
-- 重定位到 `me.bounser.libs.invui2.*` 的 invui 2.5.1（26.x 用；已用 ASM 把 `CraftItemStack.asBukkitMirror/asCraftMirror` 调用改成反射，兼容 26.1 ~ 26.4）
+- 重定位到 `me.bounser.libs.invui2.*` 的 invui 2.5.1（26.x 用；已用 ASM 把 `CraftItemStack.asBukkitMirror/asCraftMirror` 调用改成反射，兼容 26.1 ~ 26.4.1）
 
 `ServerCompat.isInvui2()` 在启动时解析 `Bukkit.getBukkitVersion()`，主版本号 ≥ 26 走 invui 2，否则走 invui 1。
 
@@ -214,6 +215,7 @@ build/libs/Nascraft-<version>.jar
 
 ## 本仓库相对原版的改动
 
+- **v26.4.7.1**：兼容 Paper / Purpur **26.4.1**（Beta 构建；源码对 `paper-api 26.4.1.build.90-beta` 编译通过，并在真实 26.4.1 服务端完成加载验证）；26.4（alpha）不再支持，请升级到 26.4.1。
 - **v26.4.7**：兼容 Paper / Purpur **26.4**（在真实 26.4 服务端完成加载、invui 2.x 后端选择与市场初始化验证；源码对 `paper-api 26.4.build.61-alpha` 编译通过）；`/nascraft reload` 现在会重建 QQ / OneBot 桥接，改完 `onebot.enabled`、`qq-official.enabled` 后不用重启服务器（`linkqq` 命令也会按需注册）；修复未安装 Vault 时启用插件抛 `NoClassDefFoundError: net/milkbowl/vault/permission/Permission` 导致插件启用失败的问题。
 - **v26.4.6**：所有物品默认别名改为 **Minecraft 官方译名**（内置 zh_cn / en_us / es_es 翻译表，`items.yml` 里显式写的 `alias` 仍然优先），`行情 钻石`、`行情 diamond` 开箱即用；修复 `/linkqq` 提示里 `&a` 等旧式颜色码被 MiniMessage 原样显示的问题（中英西三套语言表一并转换）；QQ 官方机器人支持**群内 @ 机器人直接绑定**，群内绑定的账号价格提醒会 `@` 回原群；消除数据库动态 SQL 的字符串拼接注入面。
 - **v26.4.5.3**：QQ / OneBot 机器人查价支持用 `items.yml` 里配置的 `alias`（含颜色 / MiniMessage 标签的别名也认），`行情 钻石` 与 `行情 diamond` 等效；Webhook 端口被占用时日志直接给出冲突端口与改法；修复 QQ 官方机器人 Hello 帧早于 socket 赋值导致 `Identify` 被丢弃、120 秒后 `4009 Session timed out` 无限重连的问题；wiki 增加英文版（`/wiki/en/`，页头一键切换）。
@@ -233,9 +235,9 @@ build/libs/Nascraft-<version>.jar
 ## 常见问题
 
 <details>
-<summary><b>26.4 支持情况？</b></summary>
+<summary><b>26.4.1 支持情况？</b></summary>
 
-Paper 26.4 已支持)`。
+Paper 26.4.1 已发布 Beta 构建（最新 `26.4.1.build.90-beta`），v26.4.7.1 起支持：同一个 jar 直接在 26.4.1 上运行，启动日志会显示 `GUI backend: invui 2.x (MC 26.4.1.build.90-beta)`。26.4 不再支持，请升级到 26.4.1。
 </details>
 
 <details>
